@@ -5,7 +5,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const booksDir = path.resolve(process.env.BOOKS_DIR || path.join(projectRoot, '../textbook/ChinaTextbook'))
+const booksDir = path.resolve(process.env.BOOKS_DIR || 'I:\\textbook\\ChinaTextbook')
 const dataDir = path.join(projectRoot, '.data')
 const coversDir = path.join(dataDir, 'covers')
 const outlinesDir = path.join(dataDir, 'outlines')
@@ -65,27 +65,98 @@ function cleanTitle(value) {
     .trim()
 }
 
+function detectStage(segment) {
+  const s = segment || ''
+  if (/小学|全套小学/.test(s)) return '小学'
+  if (/初中|初级中学|七年纪|八年级|九年级/.test(s)) return '初中'
+  if (/高中|高级中学|高一|高二|高三/.test(s)) return '高中'
+  if (/大学|高等教育|高等数学|概率论/.test(s)) return '大学'
+  return s || '其他'
+}
+
+function cleanSubject(segment) {
+  return (segment || '')
+    .replace(/^\d+\s*/, '')       // 去掉编号前缀，如 "01小学语文" → "小学语文"
+    .replace(/^全套/, '')          // "全套小学教材" 类
+    .replace(/教材$/, '')
+    .replace(/电子课本$/, '')
+    .trim() || '其他'
+}
+
 function parseMetadata(logicalPath) {
   const relative = normalizePath(path.relative(booksDir, logicalPath))
   const segments = relative.split('/')
-  const stage = segments[0] || '其他'
-  const subject = segments[1] || '其他'
   const originalTitle = path.basename(logicalPath, '.pdf').normalize('NFKC')
-  const directories = segments.slice(2, -1)
+
+  // 检测 stage：可能在第一级，也可能需要遍历所有段
+  let stage = '其他'
+  for (const segment of segments) {
+    const detected = detectStage(segment)
+    if (detected !== '其他') { stage = detected; break }
+  }
+  // 兜底：如果文件名里有年级，说明是基础教育
+  if (stage === '其他' && /[一二三四五六七八九]年级/.test(originalTitle)) {
+    stage = '小学'
+  }
+
+  // subject：从文件名和目录中提取
+  const subjectHints = ['语文', '数学', '英语', '物理', '化学', '生物', '政治', '历史', '地理', '体育', '音乐', '美术', '书法', '信息技术', '科学', '道德与法治']
+  let subject = '其他'
+  for (const hint of subjectHints) {
+    if (originalTitle.includes(hint)) { subject = hint; break }
+  }
+  if (subject === '其他') {
+    for (const segment of segments) {
+      const cleaned = cleanSubject(segment)
+      if (cleaned && cleaned !== segment && !/[一二三四五六七八九]年级|高[一二三]/.test(cleaned)) {
+        // 跳过 stage / 版本段，只保留学科段
+        if (detectStage(segment) === '其他') {
+          subject = cleaned
+          break
+        }
+      }
+    }
+    // 最后兜底：取第一个非 stage、非版本的目录段
+    if (subject === '其他') {
+      for (const segment of segments) {
+        if (detectStage(segment) === '其他' && !/人民|北京|冀教|苏教|北师大|沪教|青岛|西南|大连|外研|译林|人教|教科|沪|鲁|辽|晋|桂|川|闽|湘|粤|浙|安徽/iu.test(segment)) {
+          subject = cleanSubject(segment)
+          break
+        }
+      }
+    }
+  }
+
+  const directories = segments.slice(1, -1)
   const gradeText = [...directories, originalTitle].join(' ')
   const gradeMatch = gradeText.match(/高[一二三]|[一二三四五六七八九]年级/)
   const grade = stage === '大学' ? '大学' : (gradeMatch?.[0] || '其他')
   const semester = originalTitle.match(/上册|下册|全一册/)?.[0] || '其他'
-  const versionDirectory = directories.find((directory) => !/^(?:高[一二三]|[一二三四五六七八九]年级)$/.test(directory))
-  const publisher = versionDirectory?.split(/[-—]/)[0] || '未标注版本'
-  const stageGroup = stage.replace(/（.*）/, '')
+
+  // publisher：取最后一个目录段中最像版本的
+  const publishers = ['人教版', '冀教版', '苏教版', '北师大版', '北京版', '沪教版', '青岛版', '西南大学版', '译林版', '外研版', '湘教版', '湘少版', '粤教版', '粤人版', '闽教版', '川教版', '教科版', '接力版', '辽师大版', '重大版', '陕旅版', '鲁科版']
+  let publisher = '未标注版本'
+  let versionDirectory = ''
+  for (let i = segments.length - 2; i >= 0; i--) {
+    const seg = segments[i]
+    if (publishers.some((p) => seg.includes(p))) {
+      publisher = seg.split(/[-—]/)[0]
+      versionDirectory = seg
+      break
+    }
+  }
+  // 再从文件名里搜一次
+  if (publisher === '未标注版本') {
+    const fileMatch = originalTitle.match(/【(.+?)】/)
+    if (fileMatch) publisher = fileMatch[1].split(/[-—]/)[0]
+  }
 
   return {
     title: cleanTitle(originalTitle),
     originalTitle,
     stage,
-    stageGroup,
-    system: stageGroup === '大学' ? '高等教育' : (stage.includes('五') ? '五·四学制' : '六·三学制'),
+    stageGroup: stage,
+    system: stage === '大学' ? '高等教育' : (stage.includes('五') ? '五·四学制' : '六·三学制'),
     subject,
     grade,
     gradeOrder: gradeOrder[grade] || 99,
@@ -192,17 +263,16 @@ const books = []
 let processed = 0
 let reused = 0
 
+// 第一阶段：收集元数据和文件信息（stat 可并发）
+const tasks = []
 for (const [logicalPath, filesInGroup] of groups) {
   filesInGroup.sort((a, b) => a.partNumber - b.partNumber)
-  const parts = []
-  for (const file of filesInGroup) {
-    const fileStat = await stat(file.path)
-    parts.push({
-      path: normalizePath(path.relative(booksDir, file.path)),
-      size: fileStat.size,
-      modifiedAt: fileStat.mtime.toISOString(),
-    })
-  }
+  const statResults = await Promise.all(filesInGroup.map((f) => stat(f.path)))
+  const parts = filesInGroup.map((f, i) => ({
+    path: normalizePath(path.relative(booksDir, f.path)),
+    size: statResults[i].size,
+    modifiedAt: statResults[i].mtime.toISOString(),
+  }))
 
   const relativePath = normalizePath(path.relative(booksDir, logicalPath))
   const id = createHash('sha1').update(relativePath).digest('hex').slice(0, 12)
@@ -215,30 +285,61 @@ for (const [logicalPath, filesInGroup] of groups) {
   const canReuse = !force && previous && previous.size === size && previous.modifiedAt === modifiedAt
     && (previous.pages > 0 || previous.cover || previous.hasOutline)
 
-  let details
-  if (canReuse) {
-    details = {
-      pages: previous.pages,
-      cover: existsSync(coverPath) ? previous.cover : null,
-      hasOutline: existsSync(outlinePath) && previous.hasOutline,
-    }
-    reused += 1
-  } else {
-    details = await inspectPdf({ id, parts }, coverPath, outlinePath)
-  }
-
-  books.push({
-    id,
-    ...metadata,
-    parts: parts.map(({ path: partPath, size: partSize }) => ({ path: partPath, size: partSize })),
-    size,
-    modifiedAt,
-    ...details,
-  })
-  processed += 1
-  const status = canReuse ? '缓存' : `${details.pages || '?'} 页${details.cover ? ' · 封面' : ''}`
-  console.log(`[${processed}/${groups.size}] ${status} · ${metadata.originalTitle}`)
+  tasks.push({ logicalPath, metadata, parts, size, modifiedAt, relativePath, id, coverPath, outlinePath, canReuse, previous })
 }
+
+// 第二阶段：分批并发处理 inspectPdf
+const CONCURRENCY = 8
+let pdfjs, canvasTools
+async function ensurePdfDependencies() {
+  if (!pdfjs) {
+    pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
+    if (withCovers) {
+      canvasTools = await import('@napi-rs/canvas')
+      Object.assign(globalThis, { DOMMatrix: canvasTools.DOMMatrix, ImageData: canvasTools.ImageData, Path2D: canvasTools.Path2D })
+    }
+  }
+  return { pdfjs, canvasTools }
+}
+async function inspectOne(task) {
+  if (task.canReuse) {
+    reused += 1
+    return {
+      ...task,
+      details: { pages: task.previous.pages, cover: existsSync(task.coverPath) ? task.previous.cover : null, hasOutline: existsSync(task.outlinePath) && task.previous.hasOutline },
+      status: '缓存',
+    }
+  }
+  await ensurePdfDependencies()
+  const details = await inspectPdf({ id: task.id, parts: task.parts }, task.coverPath, task.outlinePath)
+  return { ...task, details, status: `${details.pages || '?'} 页${details.cover ? ' · 封面' : ''}` }
+}
+
+// 分批执行
+const results = []
+for (let i = 0; i < tasks.length; i += CONCURRENCY) {
+  const batch = tasks.slice(i, i + CONCURRENCY)
+  const settled = await Promise.allSettled(batch.map((t) => inspectOne(t)))
+  for (let j = 0; j < settled.length; j++) {
+    const r = settled[j]
+    processed += 1
+    if (r.status === 'fulfilled') {
+      const v = r.value
+      results.push({
+        id: v.id,
+        ...v.metadata,
+        parts: v.parts.map(({ path: partPath, size: partSize }) => ({ path: partPath, size: partSize })),
+        size: v.size,
+        modifiedAt: v.modifiedAt,
+        ...v.details,
+      })
+      console.log(`[${processed}/${groups.size}] ${v.status} · ${v.metadata.originalTitle}`)
+    } else {
+      console.error(`[${processed}/${groups.size}] 处理失败 · ${batch[j].metadata.originalTitle}：${r.reason?.message || r.reason}`)
+    }
+  }
+}
+books.push(...results)
 
 books.sort((a, b) => a.stageGroup.localeCompare(b.stageGroup, 'zh-CN')
   || a.subject.localeCompare(b.subject, 'zh-CN')

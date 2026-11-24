@@ -20,7 +20,7 @@ export default defineNuxtConfig({
     },
   },
   runtimeConfig: {
-    booksDir: process.env.BOOKS_DIR || resolve(process.cwd(), '../textbook/ChinaTextbook'),
+    booksDir: process.env.BOOKS_DIR || 'I:\\textbook\\ChinaTextbook',
     dataDir: resolve(process.cwd(), '.data'),
   },
   vite: {
