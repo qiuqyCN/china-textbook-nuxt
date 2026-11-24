@@ -222,15 +222,25 @@ async function inspectPdf(book, coverPath, outlinePath) {
       try {
         const page = await document.getPage(1)
         const baseViewport = page.getViewport({ scale: 1 })
-        // 高分辨率渲染：原始尺寸 × 2 倍，直接存原始大图
         const RENDER_SCALE = 2
+        const TARGET_WIDTH = 600
         const viewport = page.getViewport({ scale: RENDER_SCALE })
         const canvas = canvasTools.createCanvas(Math.ceil(viewport.width), Math.ceil(viewport.height))
         const context = canvas.getContext('2d')
         context.fillStyle = '#ffffff'
         context.fillRect(0, 0, canvas.width, canvas.height)
+        context.imageSmoothingEnabled = true
+        context.imageSmoothingQuality = 'high'
         await page.render({ canvas, canvasContext: context, viewport }).promise
-        await writeFile(coverPath, canvas.toBuffer('image/jpeg', { quality: 0.95 }))
+        const aspect = canvas.height / canvas.width
+        const outCanvas = canvasTools.createCanvas(TARGET_WIDTH, Math.round(TARGET_WIDTH * aspect))
+        const outCtx = outCanvas.getContext('2d')
+        outCtx.fillStyle = '#ffffff'
+        outCtx.fillRect(0, 0, outCanvas.width, outCanvas.height)
+        outCtx.imageSmoothingEnabled = true
+        outCtx.imageSmoothingQuality = 'high'
+        outCtx.drawImage(canvas, 0, 0, outCanvas.width, outCanvas.height)
+        await writeFile(coverPath, outCanvas.toBuffer('image/jpeg', { quality: 0.95 }))
         cover = `${book.id}.jpg`
         page.cleanup()
       } catch (error) {
