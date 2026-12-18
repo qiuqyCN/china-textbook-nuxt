@@ -28,9 +28,70 @@ const flatOutline = computed(() => {
 })
 const readLink = computed(() => `/read/${id}${savedProgress.value?.page ? `?page=${savedProgress.value.page}` : ''}`)
 
+const config = useRuntimeConfig()
+const siteUrl = String(config.public.siteUrl).replace(/\/$/, '')
+const bookUrl = computed(() => `${siteUrl}/book/${id}`)
+const coverUrl = computed(() => {
+  const cover = book.value?.coverUrl
+  if (!cover) return undefined
+  return /^https?:\/\//.test(cover) ? cover : `${siteUrl}${cover.startsWith('/') ? '' : '/'}${cover}`
+})
+const publisherLabel = computed(() => {
+  const publisher = book.value?.publisher
+  return publisher && publisher !== '未标注版本' ? publisher : ''
+})
+const editionLabel = computed(() => {
+  const edition = book.value?.edition
+  return edition && edition !== '未标注版本' && edition !== book.value?.publisher ? edition : ''
+})
+const seoTitle = computed(() => {
+  const current = book.value
+  if (!current) return '教材详情 · 教材文库'
+  return `${current.title}${publisherLabel.value ? `（${publisherLabel.value}）` : ''}在线阅读 · 教材文库`
+})
+const seoDescription = computed(() => {
+  const current = book.value
+  if (!current) return '教材详情'
+  const detail = [publisherLabel.value, editionLabel.value, `${current.grade}${current.semester}`].filter(Boolean).join('，')
+  const pages = current.pages ? `共 ${current.pages} 页，` : ''
+  return `${current.stage}${current.subject}《${current.title}》，${detail}，${pages}支持在线免费阅读与 PDF 下载。`
+})
 useSeoMeta({
-  title: computed(() => `${book.value?.title || '教材详情'} · 教材文库`),
-  description: computed(() => book.value ? `${book.value.stage}${book.value.subject}教材，${book.value.publisher}，支持在线阅读与下载。` : '教材详情'),
+  title: seoTitle,
+  description: seoDescription,
+  ogTitle: seoTitle,
+  ogDescription: seoDescription,
+  ogType: 'book',
+  ogUrl: bookUrl,
+  ogImage: coverUrl,
+  twitterCard: 'summary',
+})
+useHead({
+  link: [{ rel: 'canonical', href: bookUrl.value }],
+  script: book.value ? [{
+    type: 'application/ld+json',
+    innerHTML: JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'Book',
+      name: book.value.title,
+      alternateName: book.value.originalTitle,
+      inLanguage: 'zh-CN',
+      bookFormat: 'https://schema.org/EBook',
+      numberOfPages: book.value.pages || undefined,
+      image: coverUrl.value,
+      url: bookUrl.value,
+      description: seoDescription.value,
+      educationalLevel: `${book.value.stage}${book.value.grade}`,
+      publisher: publisherLabel.value
+        ? { '@type': 'Organization', name: publisherLabel.value }
+        : undefined,
+      isAccessibleForFree: true,
+      potentialAction: {
+        '@type': 'ReadAction',
+        target: `${siteUrl}/read/${id}`,
+      },
+    }),
+  }] : [],
 })
 </script>
 

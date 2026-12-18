@@ -26,7 +26,11 @@ async function loadBooks() {
 }
 watch([hydrated, tab, requestedIds], loadBooks, { immediate: true })
 
-useSeoMeta({ title: '我的书架 · 教材文库', description: '本地收藏的教材与阅读记录。' })
+useSeoMeta({
+  title: '我的书架 · 教材文库',
+  description: '本地收藏的教材与阅读记录。',
+  robots: 'noindex, nofollow',
+})
 </script>
 
 <template>

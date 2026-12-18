@@ -19,6 +19,51 @@ const stages = [
 const featured = computed(() => latest.value?.items.slice(0, 3) || [])
 const continueReading = computed(() => hydrated.value ? history.value[0] : null)
 const stageCount = (name: string) => meta.value?.stages.find((stage) => stage.name === name)?.count || 0
+
+const siteUrl = String(useRuntimeConfig().public.siteUrl).replace(/\/$/, '')
+const homeUrl = `${siteUrl}/`
+const seoTitle = computed(() => meta.value
+  ? `教材文库 · ${meta.value.totalBooks} 册中文教材在线阅读与下载`
+  : '教材文库 · 中文教材数字馆')
+const seoDescription = computed(() => {
+  const totalBooks = meta.value?.totalBooks || 0
+  const totalPages = (meta.value?.totalPages || 0).toLocaleString()
+  return totalBooks
+    ? `系统整理小学、初中、高中与大学中文教材，馆藏 ${totalBooks} 册、${totalPages} 页，按学段、学科、年级与版本分类，支持在线阅读与 PDF 下载。`
+    : '系统整理小学、初中、高中与大学中文教材，支持在线阅读和本地下载。'
+})
+useSeoMeta({
+  title: seoTitle,
+  description: seoDescription,
+  ogTitle: seoTitle,
+  ogDescription: seoDescription,
+  ogUrl: homeUrl,
+  ogType: 'website',
+  twitterCard: 'summary',
+})
+useHead({
+  link: [{ rel: 'canonical', href: homeUrl }],
+  script: [{
+    type: 'application/ld+json',
+    innerHTML: JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      name: '教材文库',
+      alternateName: '中文教材数字馆',
+      url: homeUrl,
+      inLanguage: 'zh-CN',
+      description: seoDescription.value,
+      potentialAction: {
+        '@type': 'SearchAction',
+        target: {
+          '@type': 'EntryPoint',
+          urlTemplate: `${siteUrl}/browse?q={search_term_string}`,
+        },
+        'query-input': 'required name=search_term_string',
+      },
+    }),
+  }],
+})
 </script>
 
 <template>

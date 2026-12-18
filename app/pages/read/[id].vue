@@ -208,7 +208,16 @@ onBeforeUnmount(() => {
   loadingTask.value?.destroy()
 })
 
-useSeoMeta({ title: computed(() => `阅读 ${book.value?.title || ''} · 教材文库`) })
+useSeoMeta({
+  title: computed(() => `阅读 ${book.value?.title || ''} · 教材文库`),
+  description: computed(() => {
+    const current = book.value
+    if (!current) return '在线阅读教材'
+    const publisher = current.publisher && current.publisher !== '未标注版本' ? `${current.publisher}，` : ''
+    return `在线阅读《${current.title}》，${publisher}${current.grade}${current.semester}。`
+  }),
+  robots: 'noindex, nofollow',
+})
 </script>
 
 <template>

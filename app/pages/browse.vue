@@ -64,7 +64,39 @@ const paginationPages = computed(() => {
   return [...pages].filter((value) => value > 0 && value <= total).sort((a, b) => a - b)
 })
 
-useSeoMeta({ title: '浏览教材 · 教材文库', description: '按学段、学科、年级、册次和版本筛选中文教材。' })
+const siteUrl = String(useRuntimeConfig().public.siteUrl).replace(/\/$/, '')
+const browseUrl = `${siteUrl}/browse`
+const filterSummary = computed(() => {
+  const current = filters.value
+  const parts = [
+    current.stage !== 'all' ? current.stage : '',
+    current.subject !== 'all' ? current.subject : '',
+    current.grade !== 'all' ? current.grade : '',
+    current.semester !== 'all' ? current.semester : '',
+    current.publisher !== 'all' ? current.publisher : '',
+  ].filter(Boolean)
+  const query = keyword.value.trim()
+  if (query) parts.unshift(`“${query}”`)
+  return parts.join(' ')
+})
+const hasQuery = computed(() => Boolean(filterSummary.value) || sort.value !== 'catalog' || page.value > 1)
+const seoTitle = computed(() => hasQuery.value
+  ? `${filterSummary.value || '筛选结果'} · 浏览教材 · 教材文库`
+  : `浏览教材 · 共 ${data.value?.total ?? meta.value?.totalBooks ?? 0} 册中文教材 · 教材文库`)
+const seoDescription = computed(() => hasQuery.value
+  ? `在教材文库中查找 ${filterSummary.value || '筛选条件'}，共 ${data.value?.total ?? 0} 册相关中文教材，支持在线阅读与 PDF 下载。`
+  : `按学段、学科、年级、册次和版本筛选中文教材，共收录 ${meta.value?.totalBooks ?? data.value?.total ?? 0} 册，支持在线阅读与 PDF 下载。`)
+useSeoMeta({
+  title: seoTitle,
+  description: seoDescription,
+  robots: computed(() => hasQuery.value ? 'noindex, follow' : 'index, follow'),
+  ogTitle: seoTitle,
+  ogDescription: seoDescription,
+  ogUrl: browseUrl,
+  ogType: 'website',
+  twitterCard: 'summary',
+})
+useHead({ link: [{ rel: 'canonical', href: browseUrl }] })
 </script>
 
 <template>
