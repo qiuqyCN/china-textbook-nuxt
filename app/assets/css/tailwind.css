@@ -111,6 +111,19 @@
     @apply bg-background text-foreground antialiased;
     font-family: var(--font-sans);
   }
+  button:not(:disabled),
+  select:not(:disabled),
+  summary,
+  a[href],
+  [role="button"]:not([aria-disabled="true"]),
+  [role="combobox"],
+  [role="option"],
+  [role="menuitem"],
+  [role="tab"],
+  [role="switch"],
+  [role="checkbox"] {
+    cursor: pointer;
+  }
   ::selection {
     background: color-mix(in oklch, var(--primary) 22%, transparent);
   }

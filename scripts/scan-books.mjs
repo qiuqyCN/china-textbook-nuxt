@@ -151,12 +151,14 @@ function parseMetadata(logicalPath) {
     if (fileMatch) publisher = fileMatch[1].split(/[-—]/)[0]
   }
 
+  const isFiveFour = /五[•·・\- ]?四|五四/.test(relative) || /五[•·・\- ]?四|五四/.test(originalTitle)
+
   return {
     title: cleanTitle(originalTitle),
     originalTitle,
     stage,
     stageGroup: stage,
-    system: stage === '大学' ? '高等教育' : (stage.includes('五') ? '五·四学制' : '六·三学制'),
+    system: stage === '大学' ? '高等教育' : (isFiveFour ? '五·四学制' : '六·三学制'),
     subject,
     grade,
     gradeOrder: gradeOrder[grade] || 99,

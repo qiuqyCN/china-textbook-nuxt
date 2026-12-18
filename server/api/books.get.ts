@@ -13,6 +13,7 @@ export default defineEventHandler(async (event): Promise<BookListResponse> => {
   const grade = asString(query.grade)
   const semester = asString(query.semester)
   const publisher = asString(query.publisher)
+  const excludeSystem = asString(query.excludeSystem)
   const keyword = asString(query.q).trim().toLocaleLowerCase('zh-CN')
   const ids = asString(query.ids).split(',').filter(Boolean)
   const sort = asString(query.sort) || (keyword ? 'relevance' : 'catalog')
@@ -24,6 +25,7 @@ export default defineEventHandler(async (event): Promise<BookListResponse> => {
     if (grade && book.grade !== grade) return false
     if (semester && book.semester !== semester) return false
     if (publisher && book.publisher !== publisher) return false
+    if (excludeSystem && book.system === excludeSystem) return false
     if (keyword) {
       const haystack = `${book.title} ${book.originalTitle} ${book.subject} ${book.stage} ${book.grade} ${book.publisher} ${book.edition}`.toLocaleLowerCase('zh-CN')
       if (!haystack.includes(keyword)) return false
@@ -31,9 +33,14 @@ export default defineEventHandler(async (event): Promise<BookListResponse> => {
     return true
   })
 
-  const compareCatalog = (a: CatalogBook, b: CatalogBook) => a.stageGroup.localeCompare(b.stageGroup, 'zh-CN')
-    || a.gradeOrder - b.gradeOrder
+  const stageRank: Record<string, number> = { 小学: 1, 初中: 2, 高中: 3, 大学: 4 }
+  const getStageRank = (book: CatalogBook) => stageRank[book.stageGroup] ?? 99
+  const getSystemRank = (book: CatalogBook) =>
+    /五[•·・\- ]?四|五四/.test(`${book.system} ${book.title} ${book.relativePath}`) ? 2 : 1
+  const compareCatalog = (a: CatalogBook, b: CatalogBook) => getStageRank(a) - getStageRank(b)
     || a.subject.localeCompare(b.subject, 'zh-CN')
+    || getSystemRank(a) - getSystemRank(b)
+    || a.gradeOrder - b.gradeOrder
     || a.semester.localeCompare(b.semester, 'zh-CN')
     || a.title.localeCompare(b.title, 'zh-CN')
 

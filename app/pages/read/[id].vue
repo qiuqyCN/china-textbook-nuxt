@@ -255,7 +255,7 @@ useSeoMeta({ title: computed(() => `阅读 ${book.value?.title || ''} · 教材�
         <div v-if="loading" class="absolute inset-0 z-10 flex flex-col items-center justify-center bg-[#292826]">
           <LoaderCircle class="size-7 animate-spin text-white/45" />
           <p class="mt-5 font-display text-lg text-white/75">正在翻开教材</p>
-          <p class="mt-2 text-xs text-white/35">{{ loadPercent ? `${loadPercent}% · ` : '' }}正在建立 PDF 阅读索引</p>
+          <p class="mt-2 text-xs text-white/35">{{ loadPercent ? `${loadPercent}% · ` : '' }}正在解析 PDF 页面信息</p>
         </div>
         <div v-else-if="loadError" class="absolute inset-0 z-10 flex flex-col items-center justify-center bg-[#292826] px-6 text-center">
           <p class="font-display text-xl text-white/80">教材暂时无法打开</p>

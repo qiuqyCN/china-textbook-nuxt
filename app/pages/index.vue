@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { ArrowRight, ArrowUpRight, BookOpenText, Bookmark, GraduationCap, Library, MousePointer2, School, Search, Smartphone } from '@lucide/vue'
+import { ArrowRight, ArrowUpRight, BookOpenText, Bookmark, ExternalLink, GraduationCap, Library, MousePointer2, School, Search, Smartphone } from '@lucide/vue'
 import type { BookListResponse, LibraryMeta } from '~~/shared/types/book'
 
 const { data: meta } = await useFetch<LibraryMeta>('/api/meta')
 const { data: latest } = await useFetch<BookListResponse>('/api/books', {
-  query: { limit: 8, sort: 'recent' },
+  query: { limit: 8, sort: 'recent', excludeSystem: '五·四学制' },
 })
 const { history, hydrated } = useLibrary()
 
@@ -41,6 +41,9 @@ const stageCount = (name: string) => meta.value?.stages.find((stage) => stage.na
           <div class="mt-9 flex flex-wrap gap-3">
             <Button as-child size="lg" class="h-12 rounded-[4px] px-6">
               <NuxtLink to="/browse">进入书库<ArrowRight class="ml-2 size-4" /></NuxtLink>
+            </Button>
+            <Button as-child size="lg" variant="outline" class="h-12 rounded-[4px] bg-card/60 px-6">
+              <a href="https://pan.quark.cn/s/ada996a9c190" target="_blank" rel="noreferrer">下载全部教材<ExternalLink class="ml-2 size-4" /></a>
             </Button>
             <Button v-if="continueReading" as-child size="lg" variant="outline" class="h-12 rounded-[4px] bg-card/60 px-6">
               <NuxtLink :to="`/read/${continueReading.bookId}?page=${continueReading.page}`">
