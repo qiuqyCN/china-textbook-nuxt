@@ -5,8 +5,8 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const booksDir = path.resolve(process.env.BOOKS_DIR || 'I:\\textbook\\ChinaTextbook')
-const dataDir = path.join(projectRoot, '.data')
+const booksDir = path.resolve(process.env.NUXT_BOOKS_DIR || process.env.BOOKS_DIR || 'I:\\textbook\\ChinaTextbook')
+const dataDir = path.resolve(projectRoot, process.env.NUXT_DATA_DIR || '.data')
 const coversDir = path.join(dataDir, 'covers')
 const outlinesDir = path.join(dataDir, 'outlines')
 const force = process.argv.includes('--force')
@@ -20,7 +20,7 @@ const gradeOrder = {
 
 if (!existsSync(booksDir)) {
   console.error(`教材目录不存在：${booksDir}`)
-  console.error('请通过 BOOKS_DIR 环境变量指定 ChinaTextbook 的本地目录。')
+  console.error('请通过 NUXT_BOOKS_DIR（或 BOOKS_DIR）环境变量指定 ChinaTextbook 的本地目录。')
   process.exit(1)
 }
 
@@ -302,7 +302,7 @@ for (const [logicalPath, filesInGroup] of groups) {
 }
 
 // 第二阶段：分批并发处理 inspectPdf
-const CONCURRENCY = 8
+const CONCURRENCY = Math.max(1, Number(process.env.SCAN_CONCURRENCY) || 8)
 let pdfjs, canvasTools
 async function ensurePdfDependencies() {
   if (!pdfjs) {

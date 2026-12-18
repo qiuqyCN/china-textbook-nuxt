@@ -8,5 +8,5 @@ export default defineEventHandler(async (event) => {
   const { dataDir } = useRuntimeConfig()
   setResponseHeader(event, 'Content-Type', 'image/jpeg')
   setResponseHeader(event, 'Cache-Control', 'public, max-age=604800')
-  return sendStream(event, createReadStream(resolve(dataDir, 'covers', book.cover)))
+  return sendStream(event, createReadStream(resolve(process.cwd(), dataDir, 'covers', book.cover)))
 })

@@ -1,15 +1,23 @@
 import { resolve } from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 
+const devPort = Number(process.env.DEV_PORT) || 3001
+const devHost = process.env.DEV_HOST || '0.0.0.0'
+const devtoolsEnabled = process.env.DEVTOOLS_ENABLED !== 'false'
+const allowedHosts = (process.env.DEV_ALLOWED_HOSTS || 'china-textbook.qiuyun.dev')
+  .split(',')
+  .map((host) => host.trim())
+  .filter(Boolean)
+
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   devServer: {
-    port: 3001,
-    host: '0.0.0.0',   // 可选：允许局域网其他设备访问
+    port: devPort,
+    host: devHost,   // 可选：允许局域网其他设备访问
   },
   modules: ['shadcn-nuxt'],
   compatibilityDate: '2025-07-15',
-  devtools: { enabled: true },
+  devtools: { enabled: devtoolsEnabled },
   css: [
     '~/assets/css/tailwind.css',
   ],
@@ -17,6 +25,10 @@ export default defineNuxtConfig({
     head: {
       htmlAttrs: { lang: 'zh-CN' },
       title: '教材文库 · 中文教材数字馆',
+      link: [
+        { rel: 'icon', type: 'image/png', href: '/favicon.png' },
+        { rel: 'apple-touch-icon', href: '/favicon.png' },
+      ],
       meta: [
         { name: 'description', content: '系统整理小学、初中、高中与大学中文教材，支持在线阅读和本地下载。' },
         { name: 'keywords', content: '中小学教材,电子课本,人教版教材,义务教育教科书,高中教材,大学教材,教材在线阅读,PDF教材下载' },
@@ -30,8 +42,8 @@ export default defineNuxtConfig({
     },
   },
   runtimeConfig: {
-    booksDir: process.env.BOOKS_DIR || 'I:\\textbook\\ChinaTextbook',
-    dataDir: resolve(process.cwd(), '.data'),
+    booksDir: process.env.NUXT_BOOKS_DIR || process.env.BOOKS_DIR || 'I:\\textbook\\ChinaTextbook',
+    dataDir: resolve(process.cwd(), process.env.NUXT_DATA_DIR || '.data'),
     public: {
       siteUrl: process.env.NUXT_PUBLIC_SITE_URL || 'https://china-textbook.qiuyun.dev',
     },
@@ -41,7 +53,7 @@ export default defineNuxtConfig({
       tailwindcss(),
     ],
     server: {
-      allowedHosts: ['china-textbook.qiuyun.dev'],
+      allowedHosts,
     },
   },
   shadcn: {

@@ -7,7 +7,7 @@ let cache: { mtimeMs: number; data: CatalogData } | null = null
 
 export async function getCatalog(): Promise<CatalogData> {
   const { dataDir } = useRuntimeConfig()
-  const catalogPath = resolve(dataDir, 'catalog.json')
+  const catalogPath = resolve(process.cwd(), dataDir, 'catalog.json')
   try {
     const fileStat = await stat(catalogPath)
     if (cache && cache.mtimeMs === fileStat.mtimeMs) return cache.data

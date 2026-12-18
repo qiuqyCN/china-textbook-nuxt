@@ -7,7 +7,7 @@ export default defineEventHandler(async (event) => {
   if (!book.hasOutline) return []
   try {
     const { dataDir } = useRuntimeConfig()
-    return JSON.parse(await readFile(resolve(dataDir, 'outlines', `${book.id}.json`), 'utf8'))
+    return JSON.parse(await readFile(resolve(process.cwd(), dataDir, 'outlines', `${book.id}.json`), 'utf8'))
   } catch {
     return []
   }
