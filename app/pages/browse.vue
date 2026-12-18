@@ -15,16 +15,22 @@ const filterOpen = ref(false)
 
 function readRoute() {
   const query = route.query
-  filters.value = {
+  const nextFilters: BookFilters = {
     stage: String(query.stage || 'all'),
     subject: String(query.subject || 'all'),
     grade: String(query.grade || 'all'),
     semester: String(query.semester || 'all'),
     publisher: String(query.publisher || 'all'),
   }
-  keyword.value = String(query.q || '')
-  sort.value = String(query.sort || 'catalog')
-  page.value = Math.max(1, Number(query.page) || 1)
+  if (Object.keys(nextFilters).some((key) => filters.value[key as keyof BookFilters] !== nextFilters[key as keyof BookFilters])) {
+    filters.value = nextFilters
+  }
+  const nextKeyword = String(query.q || '')
+  if (keyword.value !== nextKeyword) keyword.value = nextKeyword
+  const nextSort = String(query.sort || 'catalog')
+  if (sort.value !== nextSort) sort.value = nextSort
+  const nextPage = Math.max(1, Number(query.page) || 1)
+  if (page.value !== nextPage) page.value = nextPage
 }
 readRoute()
 
