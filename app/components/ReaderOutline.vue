@@ -2,7 +2,7 @@
 import { ListTree } from '@lucide/vue'
 import type { ReaderOutlineEntry } from '~~/shared/types/book'
 
-defineProps<{ items: ReaderOutlineEntry[] }>()
+defineProps<{ items: ReaderOutlineEntry[]; loading?: boolean }>()
 const emit = defineEmits<{ select: [item: ReaderOutlineEntry] }>()
 </script>
 
@@ -12,7 +12,8 @@ const emit = defineEmits<{ select: [item: ReaderOutlineEntry] }>()
       <ListTree class="size-4" />章节目录
     </div>
     <div class="reader-scroll min-h-0 flex-1 overflow-y-auto p-3">
-      <p v-if="!items.length" class="px-3 py-10 text-center text-xs leading-6 text-white/40">本书没有章节书签<br>可使用顶部页码直接跳转</p>
+      <p v-if="loading && !items.length" class="px-3 py-10 text-center text-xs leading-6 text-white/40">目录加载中…</p>
+      <p v-else-if="!items.length" class="px-3 py-10 text-center text-xs leading-6 text-white/40">本书没有章节书签<br>可使用顶部页码直接跳转</p>
       <button
         v-for="(item, index) in items"
         :key="`${item.title}-${index}`"

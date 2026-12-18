@@ -3,6 +3,10 @@ import tailwindcss from '@tailwindcss/vite'
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
+  devServer: {
+    port: 3001,
+    host: '0.0.0.0',   // 可选：允许局域网其他设备访问
+  },
   modules: ['shadcn-nuxt'],
   compatibilityDate: '2025-07-15',
   devtools: { enabled: true },
@@ -27,6 +31,9 @@ export default defineNuxtConfig({
     plugins: [
       tailwindcss(),
     ],
+    server: {
+      allowedHosts: ['china-textbook.qiuyun.dev'],
+    },
   },
   shadcn: {
     /**

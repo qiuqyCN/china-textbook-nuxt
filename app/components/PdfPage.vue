@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { PDFDocumentProxy, PDFPageProxy, RenderTask } from 'pdfjs-dist'
+import { watchDebounced } from '@vueuse/core'
 
 const props = defineProps<{
   pdf: PDFDocumentProxy
@@ -21,15 +22,17 @@ let page: PDFPageProxy | null = null
 let renderTask: RenderTask | null = null
 let observer: IntersectionObserver | null = null
 let renderSequence = 0
+let nearViewport = false
 
 async function renderPage() {
-  if (!canvas.value) return
+  if (!canvas.value || !nearViewport) return
   const sequence = ++renderSequence
   renderTask?.cancel()
   loading.value = true
   failed.value = false
   try {
     page ||= await props.pdf.getPage(props.pageNumber)
+    if (sequence !== renderSequence || !nearViewport) return
     const baseViewport = page.getViewport({ scale: 1 })
     ratio.value = baseViewport.height / baseViewport.width
     const viewport = page.getViewport({ scale: displayWidth.value / baseViewport.width })
@@ -58,21 +61,44 @@ async function renderPage() {
   }
 }
 
+function releasePage() {
+  renderSequence += 1
+  renderTask?.cancel()
+  renderTask = null
+  loading.value = true
+  failed.value = false
+  if (canvas.value) {
+    canvas.value.width = 0
+    canvas.value.height = 0
+    canvas.value.style.width = ''
+    canvas.value.style.height = ''
+  }
+  page?.cleanup()
+  page = null
+}
+
 onMounted(() => {
   observer = new IntersectionObserver((entries) => {
-    if (entries.some((entry) => entry.isIntersecting)) {
-      observer?.disconnect()
+    const entry = entries[entries.length - 1]
+    if (!entry) return
+    if (entry.isIntersecting) {
+      nearViewport = true
       renderPage()
+    } else {
+      nearViewport = false
+      releasePage()
     }
-  }, { root: props.root, rootMargin: '1200px 0px', threshold: 0 })
+  }, { root: props.root, rootMargin: '800px 0px', threshold: 0 })
   if (wrapper.value) observer.observe(wrapper.value)
 })
 
-watch([() => props.width, () => props.zoom], () => {
-  if (page) renderPage()
-})
+watchDebounced([() => props.width, () => props.zoom], () => {
+  if (nearViewport) renderPage()
+  else if (page) releasePage()
+}, { debounce: 200 })
 
 onBeforeUnmount(() => {
+  nearViewport = false
   observer?.disconnect()
   renderTask?.cancel()
   page?.cleanup()

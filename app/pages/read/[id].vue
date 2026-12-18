@@ -36,6 +36,7 @@ const initialRatio = ref(1.414)
 const sidebarOpen = ref(true)
 const mobileOutline = ref(false)
 const outline = ref<ReaderOutlineEntry[]>([])
+const outlineLoading = ref(false)
 const { saveProgress } = useLibrary()
 let resizeObserver: ResizeObserver | null = null
 let resizeFrame = 0
@@ -52,17 +53,37 @@ function flattenOutline(items: PdfJsOutlineItem[], level = 0): ReaderOutlineEntr
   ])
 }
 
+async function loadOutline(document: PDFDocumentProxy) {
+  outlineLoading.value = true
+  try {
+    outline.value = flattenOutline((await document.getOutline() || []) as PdfJsOutlineItem[])
+  } catch {
+    outline.value = []
+  } finally {
+    outlineLoading.value = false
+  }
+}
+
+function prefetchPage(pageNumber: number) {
+  const document = pdf.value
+  if (!document || pageNumber < 1 || pageNumber > document.numPages) return
+  document.getPage(pageNumber).catch(() => {})
+}
+
 async function loadPdf() {
   if (!book.value) return
   loading.value = true
   loadError.value = ''
+  outline.value = []
+  outlineLoading.value = false
   try {
     const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
     const worker = await import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url')
     pdfjs.GlobalWorkerOptions.workerSrc = worker.default
     const task = pdfjs.getDocument({
       url: book.value.fileUrl,
-      rangeChunkSize: 1024 * 1024,
+      rangeChunkSize: 65536,
+      disableAutoFetch: true,
       useSystemFonts: true,
     })
     loadingTask.value = task
@@ -75,14 +96,19 @@ async function loadPdf() {
     numPages.value = document.numPages
     currentPage.value = Math.min(initialPage, document.numPages)
     pageJump.value = currentPage.value
-    const firstPage = await document.getPage(1)
-    const viewport = firstPage.getViewport({ scale: 1 })
-    initialRatio.value = viewport.height / viewport.width
-    outline.value = flattenOutline((await document.getOutline() || []) as PdfJsOutlineItem[])
+    try {
+      const firstPage = await document.getPage(1)
+      const viewport = firstPage.getViewport({ scale: 1 })
+      initialRatio.value = viewport.height / viewport.width
+    } catch {
+      // Fall back to the default page ratio so rendering can still start.
+    }
     saveProgress(book.value, currentPage.value, document.numPages)
     loading.value = false
     await nextTick()
     scrollToPage(currentPage.value, 'auto')
+    prefetchPage(currentPage.value + 1)
+    loadOutline(document)
   } catch (error) {
     loadError.value = error instanceof Error ? error.message : 'PDF 文件读取失败'
     loading.value = false
@@ -147,6 +173,7 @@ function toggleOutline() {
 watch(currentPage, (value) => { pageJump.value = value })
 watchDebounced(currentPage, (value) => {
   if (book.value && numPages.value) saveProgress(book.value, value, numPages.value)
+  prefetchPage(value + 1)
 }, { debounce: 500 })
 
 useEventListener('keydown', (event) => {
@@ -222,7 +249,7 @@ useSeoMeta({ title: computed(() => `阅读 ${book.value?.title || ''} · 教材�
 
     <div class="flex min-h-0 flex-1">
       <aside v-if="sidebarOpen" class="hidden w-72 shrink-0 border-r border-white/10 bg-[#242321] md:block">
-        <ReaderOutline :items="outline" @select="openDestination" />
+        <ReaderOutline :items="outline" :loading="outlineLoading" @select="openDestination" />
       </aside>
       <main ref="scrollContainer" class="reader-scroll relative min-w-0 flex-1 overflow-auto" @scroll="onScroll">
         <div v-if="loading" class="absolute inset-0 z-10 flex flex-col items-center justify-center bg-[#292826]">
@@ -254,7 +281,7 @@ useSeoMeta({ title: computed(() => `阅读 ${book.value?.title || ''} · 教材�
     <Sheet v-model:open="mobileOutline">
       <SheetContent side="left" class="w-80 border-white/10 bg-[#242321] p-0 text-white md:hidden">
         <SheetHeader class="sr-only"><SheetTitle>章节目录</SheetTitle><SheetDescription>点击章节跳转</SheetDescription></SheetHeader>
-        <ReaderOutline :items="outline" @select="openDestination" />
+        <ReaderOutline :items="outline" :loading="outlineLoading" @select="openDestination" />
       </SheetContent>
     </Sheet>
   </div>
