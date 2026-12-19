@@ -4,7 +4,7 @@ import tailwindcss from '@tailwindcss/vite'
 const devPort = Number(process.env.DEV_PORT) || 3001
 const devHost = process.env.DEV_HOST || '0.0.0.0'
 const devtoolsEnabled = process.env.DEVTOOLS_ENABLED !== 'false'
-const allowedHosts = (process.env.DEV_ALLOWED_HOSTS || 'china-textbook.qiuyun.dev')
+const allowedHosts = (process.env.DEV_ALLOWED_HOSTS || 'textbook.qiuyun.dev')
   .split(',')
   .map((host) => host.trim())
   .filter(Boolean)
@@ -45,7 +45,9 @@ export default defineNuxtConfig({
     booksDir: process.env.NUXT_BOOKS_DIR || process.env.BOOKS_DIR || 'I:\\textbook\\ChinaTextbook',
     dataDir: resolve(process.cwd(), process.env.NUXT_DATA_DIR || '.data'),
     public: {
-      siteUrl: process.env.NUXT_PUBLIC_SITE_URL || 'https://china-textbook.qiuyun.dev',
+      siteUrl: process.env.NUXT_PUBLIC_SITE_URL || 'https://textbook.qiuyun.dev',
+      umamiScriptUrl: process.env.NUXT_PUBLIC_UMAMI_SCRIPT_URL || '',
+      umamiWebsiteId: process.env.NUXT_PUBLIC_UMAMI_WEBSITE_ID || '',
     },
   },
   vite: {

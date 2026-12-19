@@ -51,7 +51,7 @@ function reset() {
           <SelectItem value="all">全部{{ field.label }}</SelectItem>
           <SelectItem v-for="option in options(field.source)" :key="option.name" :value="option.name">
             <span class="flex w-full items-center justify-between gap-4">
-              {{ option.name }}<span class="text-xs text-muted-foreground">{{ option.count }}</span>
+              {{ option.name }}{{ ' ' }}<span class="text-xs text-muted-foreground">{{ option.count }}</span>
             </span>
           </SelectItem>
         </SelectContent>
