@@ -20,7 +20,7 @@ export default defineEventHandler(async (event): Promise<BookListResponse> => {
 
   let result = books.filter((book) => {
     if (ids.length && !ids.includes(book.id)) return false
-    if (stage && book.stage !== stage && book.stageGroup !== stage) return false
+    if (stage && book.stage !== stage) return false
     if (subject && book.subject !== subject) return false
     if (grade && book.grade !== grade) return false
     if (semester && book.semester !== semester) return false

@@ -5,6 +5,11 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+try {
+  process.loadEnvFile(path.join(projectRoot, '.env'))
+} catch {
+  // No .env file; rely on shell environment variables.
+}
 const booksDir = path.resolve(process.env.NUXT_BOOKS_DIR || process.env.BOOKS_DIR || 'I:\\textbook\\ChinaTextbook')
 const dataDir = path.resolve(projectRoot, process.env.NUXT_DATA_DIR || '.data')
 const coversDir = path.join(dataDir, 'covers')
@@ -38,11 +43,14 @@ try {
   // First scan.
 }
 
+const ignoredDirectories = new Set(['学数学最重要的刷习题在这里'])
+
 async function collectFiles(directory) {
   const entries = await readdir(directory, { withFileTypes: true })
   const files = []
   for (const entry of entries) {
     if (entry.name === '.git' || entry.name === '.cache' || entry.name.startsWith('.')) continue
+    if (entry.isDirectory() && ignoredDirectories.has(entry.name)) continue
     const absolutePath = path.join(directory, entry.name)
     if (entry.isDirectory()) {
       files.push(...await collectFiles(absolutePath))
@@ -152,12 +160,14 @@ function parseMetadata(logicalPath) {
   }
 
   const isFiveFour = /五[•·・\- ]?四|五四/.test(relative) || /五[•·・\- ]?四|五四/.test(originalTitle)
+  const stageGroup = stage
+  const displayStage = isFiveFour && (stage === '小学' || stage === '初中') ? `${stage}（五•四学制）` : stage
 
   return {
     title: cleanTitle(originalTitle),
     originalTitle,
-    stage,
-    stageGroup: stage,
+    stage: displayStage,
+    stageGroup,
     system: stage === '大学' ? '高等教育' : (isFiveFour ? '五·四学制' : '六·三学制'),
     subject,
     grade,
