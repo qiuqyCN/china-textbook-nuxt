@@ -8,7 +8,10 @@ export default defineEventHandler((event) => {
   return [
     'User-agent: *',
     'Allow: /',
-    'Disallow: /api/',
+    'Allow: /api/covers/',
+    'Disallow: /api/files/',
+    'Disallow: /api/books',
+    'Disallow: /api/meta',
     'Disallow: /read/',
     'Disallow: /shelf',
     '',

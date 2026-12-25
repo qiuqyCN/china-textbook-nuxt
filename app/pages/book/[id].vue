@@ -36,6 +36,7 @@ const coverUrl = computed(() => {
   if (!cover) return undefined
   return /^https?:\/\//.test(cover) ? cover : `${siteUrl}${cover.startsWith('/') ? '' : '/'}${cover}`
 })
+const ogImage = computed(() => coverUrl.value || `${siteUrl}/og-default.jpg`)
 const publisherLabel = computed(() => {
   const publisher = book.value?.publisher
   return publisher && publisher !== '未标注版本' ? publisher : ''
@@ -63,35 +64,52 @@ useSeoMeta({
   ogDescription: seoDescription,
   ogType: 'book',
   ogUrl: bookUrl,
-  ogImage: coverUrl,
-  twitterCard: 'summary',
+  ogImage,
+  ogImageAlt: `${book.value?.title || '教材'}封面`,
+  twitterCard: 'summary_large_image',
 })
 useHead({
   link: [{ rel: 'canonical', href: bookUrl.value }],
-  script: book.value ? [{
-    type: 'application/ld+json',
-    innerHTML: JSON.stringify({
-      '@context': 'https://schema.org',
-      '@type': 'Book',
-      name: book.value.title,
-      alternateName: book.value.originalTitle,
-      inLanguage: 'zh-CN',
-      bookFormat: 'https://schema.org/EBook',
-      numberOfPages: book.value.pages || undefined,
-      image: coverUrl.value,
-      url: bookUrl.value,
-      description: seoDescription.value,
-      educationalLevel: `${book.value.stage}${book.value.grade}`,
-      publisher: publisherLabel.value
-        ? { '@type': 'Organization', name: publisherLabel.value }
-        : undefined,
-      isAccessibleForFree: true,
-      potentialAction: {
-        '@type': 'ReadAction',
-        target: `${siteUrl}/read/${id}`,
-      },
-    }),
-  }] : [],
+  script: book.value ? [
+    {
+      type: 'application/ld+json',
+      innerHTML: JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': 'Book',
+        name: book.value.title,
+        alternateName: book.value.originalTitle,
+        inLanguage: 'zh-CN',
+        bookFormat: 'https://schema.org/EBook',
+        bookEdition: editionLabel.value || publisherLabel.value || undefined,
+        numberOfPages: book.value.pages || undefined,
+        image: ogImage.value,
+        url: bookUrl.value,
+        description: seoDescription.value,
+        educationalLevel: `${book.value.stage}${book.value.grade}`,
+        dateModified: book.value.modifiedAt || undefined,
+        publisher: publisherLabel.value
+          ? { '@type': 'Organization', name: publisherLabel.value }
+          : undefined,
+        isAccessibleForFree: true,
+        potentialAction: {
+          '@type': 'ReadAction',
+          target: `${siteUrl}/read/${id}`,
+        },
+      }),
+    },
+    {
+      type: 'application/ld+json',
+      innerHTML: JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: '首页', item: `${siteUrl}/` },
+          { '@type': 'ListItem', position: 2, name: '浏览教材', item: `${siteUrl}/browse` },
+          { '@type': 'ListItem', position: 3, name: book.value.title, item: bookUrl.value },
+        ],
+      }),
+    },
+  ] : [],
 })
 </script>
 

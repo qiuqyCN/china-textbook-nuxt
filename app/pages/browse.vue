@@ -66,6 +66,7 @@ const paginationPages = computed(() => {
 
 const siteUrl = String(useRuntimeConfig().public.siteUrl).replace(/\/$/, '')
 const browseUrl = `${siteUrl}/browse`
+const ogImage = `${siteUrl}/og-default.jpg`
 const filterSummary = computed(() => {
   const current = filters.value
   const parts = [
@@ -94,9 +95,45 @@ useSeoMeta({
   ogDescription: seoDescription,
   ogUrl: browseUrl,
   ogType: 'website',
-  twitterCard: 'summary',
+  ogImage,
+  ogImageAlt: '教材文库 · 浏览教材',
+  twitterCard: 'summary_large_image',
 })
-useHead({ link: [{ rel: 'canonical', href: browseUrl }] })
+const structuredData = computed(() => {
+  const items = data.value?.items || []
+  const graphs: Record<string, unknown>[] = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: '首页', item: `${siteUrl}/` },
+        { '@type': 'ListItem', position: 2, name: '浏览教材', item: browseUrl },
+      ],
+    },
+  ]
+  if (items.length) {
+    graphs.push({
+      '@context': 'https://schema.org',
+      '@type': 'ItemList',
+      name: seoTitle.value,
+      numberOfItems: items.length,
+      itemListElement: items.map((book, index) => ({
+        '@type': 'ListItem',
+        position: index + 1,
+        url: `${siteUrl}/book/${book.id}`,
+        name: book.title,
+      })),
+    })
+  }
+  return graphs
+})
+useHead({
+  link: [{ rel: 'canonical', href: browseUrl }],
+  script: computed(() => structuredData.value.map((graph) => ({
+    type: 'application/ld+json',
+    innerHTML: JSON.stringify(graph),
+  }))),
+})
 </script>
 
 <template>

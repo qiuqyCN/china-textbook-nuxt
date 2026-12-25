@@ -22,6 +22,7 @@ const stageCount = (name: string) => meta.value?.stages.find((stage) => stage.na
 
 const siteUrl = String(useRuntimeConfig().public.siteUrl).replace(/\/$/, '')
 const homeUrl = `${siteUrl}/`
+const ogImage = `${siteUrl}/og-default.jpg`
 const seoTitle = computed(() => meta.value
   ? `教材文库 · ${meta.value.totalBooks} 册中文教材在线阅读与下载`
   : '教材文库 · 中文教材数字馆')
@@ -39,7 +40,9 @@ useSeoMeta({
   ogDescription: seoDescription,
   ogUrl: homeUrl,
   ogType: 'website',
-  twitterCard: 'summary',
+  ogImage,
+  ogImageAlt: '教材文库 · 中文教材数字馆',
+  twitterCard: 'summary_large_image',
 })
 useHead({
   link: [{ rel: 'canonical', href: homeUrl }],
