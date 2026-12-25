@@ -26,8 +26,9 @@ export default defineNuxtConfig({
       htmlAttrs: { lang: 'zh-CN' },
       title: '教材文库 · 中文教材数字馆',
       link: [
-        { rel: 'icon', type: 'image/png', href: '/favicon.png' },
-        { rel: 'apple-touch-icon', href: '/favicon.png' },
+        { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
+        { rel: 'icon', type: 'image/png', sizes: '256x256', href: '/favicon.png' },
+        { rel: 'apple-touch-icon', sizes: '180x180', href: '/apple-touch-icon.png' },
       ],
       meta: [
         { name: 'description', content: '系统整理小学、初中、高中与大学中文教材，支持在线阅读和本地下载。' },
